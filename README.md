@@ -1,156 +1,135 @@
-# BOOST Socratic Infrastructure
+# BOOST Socratic Deployment Guide
 
-This repository contains the Docker Swarm deployment configuration for the BOOST Socratic application. This is a **separate repository** that orchestrates the deployment of the backend and frontend services.
-
-## Repository Structure
-
-This infrastructure repository should be set up alongside the service repositories:
-
-```
-UCSF/ (or your parent directory)
-├── BOOST-Socratic-Backend/      (separate git repo)
-│   ├── src/
-│   ├── Dockerfile
-│   └── ...
-├── BOOST-Socratic-Frontend/     (separate git repo)
-│   ├── src/
-│   ├── Dockerfile
-│   └── ...
-└── BOOST-Socratic-Infra/ (this repo)
-    ├── docker-compose.yml
-    ├── deploy-swarm.sh
-    ├── env.example
-    ├── DOCKER_SWARM_DEPLOYMENT.md
-    ├── README_SWARM.md
-    └── README.md
-```
-
-## Setup Instructions
-
-### Option 1: Manual Directory Structure (Recommended for Simplicity)
-
-1. **Clone all three repositories** at the same directory level:
-   ```bash
-   cd /path/to/your/workspace
-   git clone <backend-repo-url> BOOST-Socratic-Backend
-   git clone <frontend-repo-url> BOOST-Socratic-Frontend
-   git clone <infrastructure-repo-url> BOOST-Socratic-Infra
-   ```
-
-2. **Verify structure**:
-   ```bash
-   ls -d BOOST-Socratic-*
-   # Should show:
-   # BOOST-Socratic-Backend
-   # BOOST-Socratic-Frontend
-   # BOOST-Socratic-Infra
-   ```
-
-3. **Navigate to infrastructure repo**:
-   ```bash
-   cd BOOST-Socratic-Infra
-   ```
-
-The `docker-compose.yml` uses relative paths (`../BOOST-Socratic-Backend` and `../BOOST-Socratic-Frontend`), so the services must be siblings of this repository.
-
-### Option 2: Using Git Submodules
-
-If you want to track specific versions of the service repos:
-
-1. Clone this repository:
-   ```bash
-   git clone <infrastructure-repo-url> BOOST-Socratic-Infra
-   cd BOOST-Socratic-Infra
-   ```
-
-2. Add the service repositories as submodules:
-   ```bash
-   git submodule add <backend-repo-url> ../BOOST-Socratic-Backend
-   git submodule add <frontend-repo-url> ../BOOST-Socratic-Frontend
-   ```
-
-3. Initialize and update submodules:
-   ```bash
-   git submodule update --init --recursive
-   ```
-
-**Note**: Submodules can be more complex to manage. Option 1 is recommended unless you need to lock specific versions.
+This directory contains simplified Docker Compose configurations for deploying the BOOST Socratic application.
 
 ## Quick Start
 
-1. **Configure environment**:
+### Prerequisites
+
+- Docker and Docker Compose installed
+- OpenAI API key
+
+### Setup
+
+1. **Copy the environment file:**
    ```bash
-   cp env.example .env
-   # Edit .env with your configuration (especially OPENAI_API_KEY)
+   cp .env.example .env
    ```
 
-2. **Deploy**:
-   ```bash
-   chmod +x deploy-swarm.sh
-   ./deploy-swarm.sh
-   ```
+2. **Edit `.env` and set your values:**
+   - `OPENAI_API_KEY` - Your OpenAI API key (required)
+   - `POSTGRES_PASSWORD` - Database password (change from default)
+   - `POSTGRES_USER` - Database user (default: postgres)
+   - `POSTGRES_DB` - Database name (default: postgres)
+   - `FRONTEND_PORT` - Port for frontend (default: 3000)
 
-3. **Access**: Frontend will be available on port 80 (or the port specified in `.env`)
+## Local Development
 
-## Repository Contents
+For local development with hot module reloading:
 
-- **`docker-compose.yml`** - Docker Swarm stack definition with all services
-- **`deploy-swarm.sh`** - Automated deployment script
-- **`env.example`** - Environment variable template
-- **`DOCKER_SWARM_DEPLOYMENT.md`** - Complete deployment guide with troubleshooting
-- **`README_SWARM.md`** - Quick reference guide
-- **`README.md`** - This file
-
-## Updating Services
-
-When you update code in the backend or frontend repositories:
-
-1. **Pull latest changes** in the service repos:
-   ```bash
-   cd ../BOOST-Socratic-Backend
-   git pull
-   cd ../BOOST-Socratic-Frontend
-   git pull
-   ```
-
-2. **Rebuild and redeploy** from the infrastructure repo:
-   ```bash
-   cd ../BOOST-Socratic-Infra
-   docker-compose build
-   docker stack deploy -c docker-compose.yml boost-socratic
-   ```
-
-## Directory Structure Requirements
-
-The deployment script and docker-compose.yml expect this structure:
-
-```
-/path/to/workspace/
-├── BOOST-Socratic-Backend/      ← Must exist
-├── BOOST-Socratic-Frontend/     ← Must exist
-└── BOOST-Socratic-Infra/ ← This repo (run deploy from here)
+```bash
+cd BOOST-Socratic-Infra
+docker-compose -f docker-compose.dev.yml up
 ```
 
-If your structure is different, you'll need to update the `context` paths in `docker-compose.yml`.
+This will start:
+- **Frontend** on `http://localhost:3000` (React dev server with hot reload)
+- **Backend** on `http://localhost:3010` (Node.js with hot reload)
+- **PostgreSQL** on `localhost:5432`
+- **ChromaDB** on `http://localhost:8000`
 
-## Documentation
+The frontend and backend will automatically reload when you make code changes.
 
-- **[DOCKER_SWARM_DEPLOYMENT.md](./DOCKER_SWARM_DEPLOYMENT.md)** - Complete deployment guide
-- **[README_SWARM.md](./README_SWARM.md)** - Quick reference and common commands
+**Note**: The frontend React dev server automatically proxies `/api/*` requests to the backend service.
 
-## Contributing
+### First Time Setup
 
-When making changes to deployment configuration:
+On first run, you may need to run database migrations:
 
-1. Test locally before committing
-2. Update documentation if configuration changes
-3. Ensure `.env` is in `.gitignore` (never commit secrets)
-4. Update `env.example` if new variables are added
+```bash
+# Run migrations
+docker-compose -f docker-compose.dev.yml exec backend npm run db:push
+```
 
-## Support
+## Production Deployment
 
-For deployment issues, check:
-- Service logs: `docker service logs boost-socratic_<service-name> -f`
-- Service status: `docker stack services boost-socratic`
-- [DOCKER_SWARM_DEPLOYMENT.md](./DOCKER_SWARM_DEPLOYMENT.md) troubleshooting section
+For production deployment:
 
+```bash
+cd BOOST-Socratic-Infra
+docker-compose -f docker-compose.prod.yml up -d
+```
+
+This will start:
+- **Frontend** on `http://localhost:3000` (Nginx serving built React app)
+- **Backend** on internal network (accessible via frontend proxy)
+- **PostgreSQL** and **ChromaDB** on internal network
+
+The frontend will automatically proxy `/api/*` requests to the backend.
+
+### Production First Time Setup
+
+```bash
+# Run migrations
+docker-compose -f docker-compose.prod.yml exec backend npm run db:migrate:deploy
+```
+
+## Stopping Services
+
+```bash
+# Development
+docker-compose -f docker-compose.dev.yml down
+
+# Production
+docker-compose -f docker-compose.prod.yml down
+```
+
+To also remove volumes (⚠️ this deletes all data):
+
+```bash
+docker-compose -f docker-compose.dev.yml down -v
+docker-compose -f docker-compose.prod.yml down -v
+```
+
+## Architecture
+
+- **Frontend**: React app served by Nginx (production) or React dev server (development)
+- **Backend**: Node.js/Express server handling API requests
+- **PostgreSQL**: SQL database for Prisma (user data, articles, chats)
+- **ChromaDB**: Vector database for document embeddings
+
+All services communicate through a Docker bridge network.
+
+## Troubleshooting
+
+### Port Already in Use
+
+If port 3000, 3010, 5432, or 8000 are already in use, either:
+1. Stop the conflicting service
+2. Change the port in `.env` (for frontend) or docker-compose files
+
+### Database Connection Issues
+
+Ensure PostgreSQL is healthy before the backend starts:
+```bash
+docker-compose -f docker-compose.dev.yml ps
+```
+
+### Hot Reload Not Working
+
+In development, ensure volumes are properly mounted. Check with:
+```bash
+docker-compose -f docker-compose.dev.yml exec frontend ls -la /usr/src/app/src
+docker-compose -f docker-compose.dev.yml exec backend ls -la /app/src
+```
+
+### View Logs
+
+```bash
+# All services
+docker-compose -f docker-compose.dev.yml logs -f
+
+# Specific service
+docker-compose -f docker-compose.dev.yml logs -f backend
+docker-compose -f docker-compose.dev.yml logs -f frontend
+```

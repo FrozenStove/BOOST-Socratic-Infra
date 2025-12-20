@@ -124,8 +124,14 @@ docker tag "$FRONTEND_IMAGE" boost-socratic-frontend:latest
 print_info "Tagged backend image: boost-socratic-backend:latest"
 print_info "Tagged frontend image: boost-socratic-frontend:latest"
 
+# Set default port if not in .env
+if [ -z "$FRONTEND_PORT" ]; then
+    FRONTEND_PORT=3000
+fi
+
 # Create a temporary compose file with image names instead of build contexts
 print_info "Creating Swarm-compatible compose file..."
+print_info "Frontend will be accessible on port: $FRONTEND_PORT"
 cat > docker-compose.swarm.yml <<EOF
 version: '3.8'
 
@@ -226,7 +232,7 @@ services:
     networks:
       - boost-network
     ports:
-      - "\${FRONTEND_PORT:-3000}:80"
+      - "$FRONTEND_PORT:80"
     deploy:
       replicas: 1
       restart_policy:

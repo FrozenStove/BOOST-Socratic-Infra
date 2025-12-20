@@ -1,6 +1,4 @@
-version: '3.8'
-
-# Development Docker Compose - for local development
+# Development Docker Compose - for local development with hot reload
 # Usage: docker-compose -f docker-compose.dev.yml up
 
 services:
@@ -15,9 +13,9 @@ services:
     volumes:
       - postgres_dev_data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"  # Expose for local access
+      - "5432:5432"
     networks:
-      - boost-dev-network
+      - boost-network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
       interval: 10s
@@ -33,16 +31,17 @@ services:
     volumes:
       - chromadb_dev_data:/chroma/chroma
     ports:
-      - "8000:8000"  # Expose for local access
+      - "8000:8000"
     networks:
-      - boost-dev-network
+      - boost-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/heartbeat')\""]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
+      start_period: 30s
 
-  # Backend Service (Development)
+  # Backend Service (Development with hot reload)
   backend:
     build:
       context: ../BOOST-Socratic-Backend
@@ -50,51 +49,52 @@ services:
     environment:
       - NODE_ENV=development
       - NODE_CONFIG_ENV=development
+      - NODE_CONFIG_database__url=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-postgres}
+      - NODE_CONFIG_chromaDbUrl=http://chromadb:8000
       - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-postgres}
-      - CHROMA_DB_URL=http://chromadb:8000
       - OPENAI_API_KEY=${OPENAI_API_KEY}
     volumes:
       # Mount source code for hot reload
       - ../BOOST-Socratic-Backend/src:/app/src
       - ../BOOST-Socratic-Backend/prisma:/app/prisma
-      - /app/node_modules  # Anonymous volume to prevent overwriting
+      - /app/node_modules
     ports:
-      - "3010:3010"  # Expose for local access
+      - "3010:3010"
     networks:
-      - boost-dev-network
+      - boost-network
     depends_on:
       postgres:
         condition: service_healthy
       chromadb:
-        condition: service_healthy
-    command: npm run dev  # Use dev command for hot reload
+        condition: service_started
+    command: npm run dev
 
-  # Frontend Service (Development)
+  # Frontend Service (Development with hot reload)
   frontend:
     build:
       context: ../BOOST-Socratic-Frontend
       dockerfile: Dockerfile.dev
     environment:
       - REACT_APP_SERVER_URL=http://localhost:3010
-      - CHOKIDAR_USEPOLLING=true  # For file watching in Docker
+      - CHOKIDAR_USEPOLLING=true
+      - WATCHPACK_POLLING=true
     volumes:
       # Mount source code for hot reload
       - ../BOOST-Socratic-Frontend/src:/usr/src/app/src
       - ../BOOST-Socratic-Frontend/public:/usr/src/app/public
-      - /usr/src/app/node_modules  # Anonymous volume
+      - /usr/src/app/node_modules
     ports:
-      - "3000:3000"  # React dev server port
+      - "3000:3000"
     networks:
-      - boost-dev-network
+      - boost-network
     depends_on:
       - backend
-    command: npm start  # Use dev server
+    command: npm start
 
 volumes:
   postgres_dev_data:
   chromadb_dev_data:
 
 networks:
-  boost-dev-network:
+  boost-network:
     driver: bridge
-
