@@ -73,11 +73,6 @@ services:
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - POSTGRES_DB=${POSTGRES_DB:-postgres}
-    depends_on:
-      postgres:
-        condition: service_healthy
-      chromadb:
-        condition: service_healthy
     networks:
       - boost-network
     deploy:
@@ -104,8 +99,6 @@ services:
       dockerfile: Dockerfile
     environment:
       - REACT_APP_SERVER_URL=http://backend:3010
-    depends_on:
-      - backend
     networks:
       - boost-network
     ports:
