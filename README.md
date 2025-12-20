@@ -29,7 +29,12 @@ For local development with hot module reloading:
 
 ```bash
 cd BOOST-Socratic-Infra
-docker-compose -f docker-compose.dev.yml up
+npm run dev
+```
+
+Or run in detached mode (background):
+```bash
+npm run dev:detached
 ```
 
 This will start:
@@ -51,13 +56,34 @@ On first run, you may need to run database migrations:
 docker-compose -f docker-compose.dev.yml exec backend npm run db:push
 ```
 
+### Available Development Scripts
+
+- `npm run dev` - Start all services in foreground (with logs)
+- `npm run dev:detached` - Start all services in background
+- `npm run dev:build` - Rebuild and start services
+- `npm run dev:stop` - Stop services (keeps containers)
+- `npm run dev:down` - Stop and remove containers
+- `npm run dev:clean` - Stop, remove containers and volumes (⚠️ deletes data)
+- `npm run dev:restart` - Restart all services
+- `npm run dev:logs` - View logs from all services
+- `npm run logs:backend` - View backend logs only
+- `npm run logs:frontend` - View frontend logs only
+- `npm run logs:postgres` - View PostgreSQL logs only
+- `npm run logs:chromadb` - View ChromaDB logs only
+- `npm run ps` - Show status of all containers
+
 ## Production Deployment
 
 For production deployment:
 
 ```bash
 cd BOOST-Socratic-Infra
-docker-compose -f docker-compose.prod.yml up -d
+npm run prod
+```
+
+Or rebuild and start:
+```bash
+npm run prod:build
 ```
 
 This will start:
@@ -74,21 +100,32 @@ The frontend will automatically proxy `/api/*` requests to the backend.
 docker-compose -f docker-compose.prod.yml exec backend npm run db:migrate:deploy
 ```
 
+### Available Production Scripts
+
+- `npm run prod` - Start production services
+- `npm run prod:build` - Rebuild and start production services
+- `npm run prod:stop` - Stop production services
+- `npm run prod:down` - Stop and remove production containers
+- `npm run prod:clean` - Stop, remove containers and volumes (⚠️ deletes data)
+- `npm run prod:restart` - Restart production services
+- `npm run prod:logs` - View production logs
+- `npm run ps:prod` - Show status of production containers
+
 ## Stopping Services
 
 ```bash
 # Development
-docker-compose -f docker-compose.dev.yml down
+npm run dev:down
 
 # Production
-docker-compose -f docker-compose.prod.yml down
+npm run prod:down
 ```
 
 To also remove volumes (⚠️ this deletes all data):
 
 ```bash
-docker-compose -f docker-compose.dev.yml down -v
-docker-compose -f docker-compose.prod.yml down -v
+npm run dev:clean
+npm run prod:clean
 ```
 
 ## Architecture
@@ -112,7 +149,7 @@ If port 3000, 3010, 5432, or 8000 are already in use, either:
 
 Ensure PostgreSQL is healthy before the backend starts:
 ```bash
-docker-compose -f docker-compose.dev.yml ps
+npm run ps
 ```
 
 ### Hot Reload Not Working
@@ -127,9 +164,11 @@ docker-compose -f docker-compose.dev.yml exec backend ls -la /app/src
 
 ```bash
 # All services
-docker-compose -f docker-compose.dev.yml logs -f
+npm run dev:logs
 
 # Specific service
-docker-compose -f docker-compose.dev.yml logs -f backend
-docker-compose -f docker-compose.dev.yml logs -f frontend
+npm run logs:backend
+npm run logs:frontend
+npm run logs:postgres
+npm run logs:chromadb
 ```
