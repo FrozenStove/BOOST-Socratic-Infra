@@ -24,14 +24,21 @@ print_error() {
     echo -e "${RED}[ERROR]${NC} $1"
 }
 
+# Get the directory where the script is located
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
 # Check if .env file exists
 if [ ! -f .env ]; then
-    print_error ".env file not found!"
+    print_error ".env file not found in: $SCRIPT_DIR"
     print_info "Please copy env.example to .env and configure it:"
+    echo "  cd $SCRIPT_DIR"
     echo "  cp env.example .env"
     echo "  # Edit .env with your configuration"
     exit 1
 fi
+
+print_info "Using .env file from: $SCRIPT_DIR"
 
 # Check if service directories exist
 if [ ! -d "../BOOST-Socratic-Backend" ]; then
@@ -48,8 +55,16 @@ if [ ! -d "../BOOST-Socratic-Frontend" ]; then
     exit 1
 fi
 
-# Load environment variables
-export $(cat .env | grep -v '^#' | xargs)
+# Load environment variables (handle values with spaces and empty lines)
+# This method is more robust than export $(cat .env | xargs)
+while IFS= read -r line || [ -n "$line" ]; do
+    # Skip empty lines and comments
+    if [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]]; then
+        continue
+    fi
+    # Export the variable
+    export "$line"
+done < .env
 
 # Check required environment variables
 if [ -z "$OPENAI_API_KEY" ]; then
