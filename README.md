@@ -2,15 +2,6 @@
 
 This repository contains the Docker Swarm deployment configuration for the BOOST Socratic application. This is a **separate repository** that orchestrates the deployment of the backend and frontend services.
 
-## Why a Separate Infrastructure Repository?
-
-This approach follows the **infrastructure-as-code** pattern for microservices:
-
-- ✅ **Separation of Concerns**: Deployment configs are separate from application code
-- ✅ **Independent Versioning**: Infrastructure changes don't require commits to service repos
-- ✅ **Easier Collaboration**: DevOps/Infrastructure team can manage this repo independently
-- ✅ **Cleaner Structure**: Each service repo focuses on its own code
-
 ## Repository Structure
 
 This infrastructure repository should be set up alongside the service repositories:
