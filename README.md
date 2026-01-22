@@ -1,19 +1,35 @@
 # BOOST Socratic Deployment Guide
 
-This directory contains simplified Docker Compose configurations for deploying the BOOST Socratic application.
+This directory contains infrastructure configurations for the BOOST Socratic application.
+
+## 🎯 Development and Deployment Modes
+
+This project supports:
+
+1. **Local Development** - Backend/Frontend run locally, databases in Docker
+   - Best for: Debugging with breakpoints, IDE integration
+   - Uses `docker-compose.local-db.yml` for databases only
+   
+2. **Google Cloud Run Deployment** - Production deployment on Google Cloud
+   - Best for: Production deployment
+   - Uses Cloud Build to build and deploy Docker images to Cloud Run
+
+📖 **See [ENVIRONMENTS.md](./ENVIRONMENTS.md) for detailed guide.**
 
 ## Quick Start
 
 ### Prerequisites
 
-- Docker and Docker Compose installed
+- Docker and Docker Compose installed (for local development)
+- Node.js and npm installed (for local development)
+- Google Cloud SDK installed (for Cloud Run deployment)
 - OpenAI API key
 
-### Setup
+### Local Development Setup
 
 1. **Copy the environment file:**
    ```bash
-   cp .env.example .env
+   cp env.example .env
    ```
 
 2. **Edit `.env` and set your values:**
@@ -21,154 +37,151 @@ This directory contains simplified Docker Compose configurations for deploying t
    - `POSTGRES_PASSWORD` - Database password (change from default)
    - `POSTGRES_USER` - Database user (default: postgres)
    - `POSTGRES_DB` - Database name (default: postgres)
-   - `FRONTEND_PORT` - Port for frontend (default: 3000)
 
-## Local Development
+3. **Start databases:**
+   ```bash
+   npm run local:db
+   ```
 
-For local development with hot module reloading:
+4. **Start backend (in separate terminal):**
+   ```bash
+   npm run local:backend
+   ```
 
-```bash
-cd BOOST-Socratic-Infra
-npm run dev
-```
-
-Or run in detached mode (background):
-```bash
-npm run dev:detached
-```
+5. **Start frontend (in another terminal):**
+   ```bash
+   npm run local:frontend
+   ```
 
 This will start:
-- **Frontend** on `http://localhost:3000` (React dev server with hot reload)
-- **Backend** on `http://localhost:3010` (Node.js with hot reload)
+- **Frontend** on `http://localhost:3000`
+- **Backend** on `http://localhost:3010`
 - **PostgreSQL** on `localhost:5432`
 - **ChromaDB** on `http://localhost:8000`
-
-The frontend and backend will automatically reload when you make code changes.
-
-**Note**: The frontend React dev server automatically proxies `/api/*` requests to the backend service.
 
 ### First Time Setup
 
 On first run, you may need to run database migrations:
 
 ```bash
-# Run migrations
-docker-compose -f docker-compose.dev.yml exec backend npm run db:push
+# From BOOST-Socratic-Backend directory
+cd ../BOOST-Socratic-Backend
+NODE_CONFIG_ENV=local npm run db:push
 ```
 
-### Available Development Scripts
+### Available Local Development Scripts
 
-- `npm run dev` - Start all services in foreground (with logs)
-- `npm run dev:detached` - Start all services in background
-- `npm run dev:build` - Rebuild and start services
-- `npm run dev:stop` - Stop services (keeps containers)
-- `npm run dev:down` - Stop and remove containers
-- `npm run dev:clean` - Stop, remove containers and volumes (⚠️ deletes data)
-- `npm run dev:restart` - Restart all services
-- `npm run dev:logs` - View logs from all services
-- `npm run logs:backend` - View backend logs only
-- `npm run logs:frontend` - View frontend logs only
-- `npm run logs:postgres` - View PostgreSQL logs only
-- `npm run logs:chromadb` - View ChromaDB logs only
-- `npm run ps` - Show status of all containers
+- `npm run local:db` - Start databases in Docker
+- `npm run local:db:stop` - Stop databases (keeps containers)
+- `npm run local:db:down` - Stop and remove database containers
+- `npm run local:db:logs` - View database logs
+- `npm run local:backend` - Start backend locally
+- `npm run local:frontend` - Start frontend locally
 
-## Production Deployment
+## Google Cloud Run Deployment
 
-For production deployment:
+The project is configured to deploy to Google Cloud Run using Cloud Build.
+
+### Deployment Configuration
+
+- **Backend**: `BOOST-Socratic-Backend/deploy/cloudbuild.yml`
+  - Service name: `boost-socratic-backend`
+  - Port: 3010
+  - Region: us-central1
+
+- **Frontend**: `BOOST-Socratic-Frontend/deploy/cloudbuild.yml`
+  - Service name: `boost-socratic-frontend`
+  - Port: 80
+  - Region: us-central1
+
+### Manual Deployment
 
 ```bash
-cd BOOST-Socratic-Infra
-npm run prod
+# Deploy backend
+gcloud builds submit --config=BOOST-Socratic-Backend/deploy/cloudbuild.yml BOOST-Socratic-Backend/
+
+# Deploy frontend
+gcloud builds submit --config=BOOST-Socratic-Frontend/deploy/cloudbuild.yml BOOST-Socratic-Frontend/
 ```
 
-Or rebuild and start:
+### Automatic Deployment
+
+Set up Cloud Build triggers in Google Cloud Console to automatically deploy on:
+- Push to main branch
+- Pull request merge
+- Manual trigger
+
+### Environment Variables for Cloud Run
+
+Configure these in Cloud Run service settings:
+
+**Backend:**
+- `NODE_ENV=production`
+- `DATABASE_URL` - PostgreSQL connection string (use Secret Manager for sensitive values)
+- `CHROMA_DB_URL` - ChromaDB connection URL
+- `OPENAI_API_KEY` - Store in Secret Manager and reference via environment variable
+
+**Frontend:**
+- `NODE_ENV=production`
+- `REACT_APP_SERVER_URL` - Backend Cloud Run service URL
+
+### Viewing Cloud Run Services
+
 ```bash
-npm run prod:build
+# List services
+gcloud run services list
+
+# View service details
+gcloud run services describe boost-socratic-backend --region=us-central1
+gcloud run services describe boost-socratic-frontend --region=us-central1
+
+# View logs
+gcloud run services logs read boost-socratic-backend --region=us-central1
+gcloud run services logs read boost-socratic-frontend --region=us-central1
 ```
 
-This will start:
-- **Frontend** on `http://localhost:3000` (Nginx serving built React app)
-- **Backend** on internal network (accessible via frontend proxy)
-- **PostgreSQL** and **ChromaDB** on internal network
-
-The frontend will automatically proxy `/api/*` requests to the backend.
-
-### Production First Time Setup
+## Stopping Local Services
 
 ```bash
-# Run migrations
-docker-compose -f docker-compose.prod.yml exec backend npm run db:migrate:deploy
-```
-
-### Available Production Scripts
-
-- `npm run prod` - Start production services
-- `npm run prod:build` - Rebuild and start production services
-- `npm run prod:stop` - Stop production services
-- `npm run prod:down` - Stop and remove production containers
-- `npm run prod:clean` - Stop, remove containers and volumes (⚠️ deletes data)
-- `npm run prod:restart` - Restart production services
-- `npm run prod:logs` - View production logs
-- `npm run ps:prod` - Show status of production containers
-
-## Stopping Services
-
-```bash
-# Development
-npm run dev:down
-
-# Production
-npm run prod:down
+# Stop databases
+npm run local:db:down
 ```
 
 To also remove volumes (⚠️ this deletes all data):
 
 ```bash
-npm run dev:clean
-npm run prod:clean
+docker-compose -f docker-compose.local-db.yml down -v
 ```
 
 ## Architecture
 
-- **Frontend**: React app served by Nginx (production) or React dev server (development)
+- **Frontend**: React app (runs locally in dev, served by Nginx in Cloud Run)
 - **Backend**: Node.js/Express server handling API requests
 - **PostgreSQL**: SQL database for Prisma (user data, articles, chats)
 - **ChromaDB**: Vector database for document embeddings
-
-All services communicate through a Docker bridge network.
 
 ## Troubleshooting
 
 ### Port Already in Use
 
-If port 3000, 3010, 5432, or 8000 are already in use, either:
+If port 3000, 3010, 5432, or 8000 are already in use:
 1. Stop the conflicting service
-2. Change the port in `.env` (for frontend) or docker-compose files
+2. Change the port in docker-compose files or config files
 
 ### Database Connection Issues
 
 Ensure PostgreSQL is healthy before the backend starts:
 ```bash
-npm run ps
-```
-
-### Hot Reload Not Working
-
-In development, ensure volumes are properly mounted. Check with:
-```bash
-docker-compose -f docker-compose.dev.yml exec frontend ls -la /usr/src/app/src
-docker-compose -f docker-compose.dev.yml exec backend ls -la /app/src
+docker-compose -f docker-compose.local-db.yml ps
 ```
 
 ### View Logs
 
 ```bash
-# All services
-npm run dev:logs
+# Database logs
+npm run local:db:logs
 
-# Specific service
-npm run logs:backend
-npm run logs:frontend
-npm run logs:postgres
-npm run logs:chromadb
+# Cloud Run logs
+gcloud run services logs read boost-socratic-backend --region=us-central1
+gcloud run services logs read boost-socratic-frontend --region=us-central1
 ```
