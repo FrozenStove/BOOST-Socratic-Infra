@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Infrastructure and deployment scripts for BOOST Socratic application",
   "scripts": {
+    "local:start": "./start-local.sh --all",
     "local:db": "docker-compose -f docker-compose.local-db.yml up -d",
     "local:db:stop": "docker-compose -f docker-compose.local-db.yml stop",
     "local:db:down": "docker-compose -f docker-compose.local-db.yml down",

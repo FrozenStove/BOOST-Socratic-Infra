@@ -27,13 +27,55 @@ fi
 echo ""
 echo "✅ Databases are running!"
 echo ""
-echo "📝 Next steps:"
-echo "   1. Open a new terminal and run: cd BOOST-Socratic-Backend && npm run dev"
-echo "   2. Open another terminal and run: cd BOOST-Socratic-Frontend && npm start"
-echo ""
-echo "   Or use: npm run local:backend (in one terminal)"
-echo "   And: npm run local:frontend (in another terminal)"
-echo ""
-echo "🛑 To stop databases: npm run local:db:down"
-echo ""
 
+# Check if user wants to start backend and frontend too
+if [ "$1" = "--all" ] || [ "$1" = "-a" ]; then
+  echo "🚀 Starting backend and frontend..."
+  echo ""
+  
+  # Start backend in background
+  echo "📡 Starting backend..."
+  cd ../BOOST-Socratic-Backend
+  NODE_CONFIG_ENV=local npm run dev > /tmp/boost-backend.log 2>&1 &
+  BACKEND_PID=$!
+  echo "   Backend started (PID: $BACKEND_PID, logs: /tmp/boost-backend.log)"
+  
+  # Wait a bit for backend to start
+  sleep 3
+  
+  # Start frontend in background
+  echo "🎨 Starting frontend..."
+  cd ../BOOST-Socratic-Frontend
+  npm start > /tmp/boost-frontend.log 2>&1 &
+  FRONTEND_PID=$!
+  echo "   Frontend started (PID: $FRONTEND_PID, logs: /tmp/boost-frontend.log)"
+  
+  echo ""
+  echo "✅ All services are starting!"
+  echo ""
+  echo "📝 Services:"
+  echo "   - Databases: Running in Docker"
+  echo "   - Backend: http://localhost:3010 (PID: $BACKEND_PID)"
+  echo "   - Frontend: http://localhost:3000 (PID: $FRONTEND_PID)"
+  echo ""
+  echo "📋 View logs:"
+  echo "   - Backend: tail -f /tmp/boost-backend.log"
+  echo "   - Frontend: tail -f /tmp/boost-frontend.log"
+  echo "   - Databases: npm run local:db:logs"
+  echo ""
+  echo "🛑 To stop all services:"
+  echo "   kill $BACKEND_PID $FRONTEND_PID && npm run local:db:down"
+  echo ""
+  echo "💡 Tip: Use 'npm run local:start' for a simpler command"
+else
+  echo "📝 Next steps:"
+  echo "   Option 1 - Start everything at once:"
+  echo "     ./start-local.sh --all"
+  echo ""
+  echo "   Option 2 - Start manually in separate terminals:"
+  echo "     Terminal 1: npm run local:backend"
+  echo "     Terminal 2: npm run local:frontend"
+  echo ""
+  echo "🛑 To stop databases: npm run local:db:down"
+  echo ""
+fi
