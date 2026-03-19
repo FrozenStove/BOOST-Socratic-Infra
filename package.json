@@ -8,7 +8,10 @@
     "local:db:stop": "docker-compose -f docker-compose.local-db.yml stop",
     "local:db:down": "docker-compose -f docker-compose.local-db.yml down",
     "local:db:logs": "docker-compose -f docker-compose.local-db.yml logs -f",
-    "local:backend": "cd ../BOOST-Socratic-Backend && NODE_CONFIG_ENV=local npm run dev",
+    "local:db:check": "./check-postgres.sh",
+    "local:db:reset-password": "./reset-postgres-password.sh",
+    "local:db:reset": "./reset-db.sh",
+    "local:backend": "cd ../BOOST-Socratic-Backend && npm run dev",
     "local:frontend": "cd ../BOOST-Socratic-Frontend && npm start"
   },
   "keywords": [

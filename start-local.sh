@@ -36,7 +36,7 @@ if [ "$1" = "--all" ] || [ "$1" = "-a" ]; then
   # Start backend in background
   echo "📡 Starting backend..."
   cd ../BOOST-Socratic-Backend
-  NODE_CONFIG_ENV=local npm run dev > /tmp/boost-backend.log 2>&1 &
+  npm run dev > /tmp/boost-backend.log 2>&1 &
   BACKEND_PID=$!
   echo "   Backend started (PID: $BACKEND_PID, logs: /tmp/boost-backend.log)"
   
